@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>House Lab</title>
+  <link rel="stylesheet" href="/style.css">
+  <script defer src="/script.js"></script>
+</head>
+<body>
+<main>
+  <header>HOUSE LAB <span id="version"></span></header>
+  <h1>House price estimator</h1>
+  <p>Explore a fictional pricing rule with two inputs.</p>
+  <form id="estimate">
+    <label>Floor area (sq ft)<input name="area" type="number" min="1" max="100000" required value="1000"></label>
+    <label>Bedrooms<input name="bedrooms" type="number" min="0" max="50" required value="2"></label>
+    <button>Estimate price</button>
+    <output aria-live="polite">Your estimate will appear here.</output>
+  </form>
+  <footer>Teaching example only. No market data or trained model.</footer>
+</main>
+</body>
+</html>
