@@ -17,7 +17,7 @@ class Home(BaseModel):
 def health():
     return {"status": "ok", "version": "1.0"}
 
-
+# predict
 @app.post("/predict")
 def predict(home: Home):
     return {"price": predict_price(home.area, home.bedrooms)}
