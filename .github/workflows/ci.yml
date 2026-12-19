@@ -1,0 +1,14 @@
+name: House CI
+on: push
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Identify the event
+        run: echo "$GITHUB_EVENT_NAME $GITHUB_REF"
+      - run: pwd && ls -la
+      - run: cat /etc/os-release
+      - uses: actions/checkout@v6
+      - run: ls -la
+      - run: echo ready > marker.txt
+      - run: cat marker.txt
