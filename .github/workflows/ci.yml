@@ -9,7 +9,15 @@ jobs:
       - run: pwd && ls -la
       - run: cat /etc/os-release
       - uses: actions/checkout@v6
-      - run: ls -la
-      - run: cat marker.txt
+      - run: ls -la      
       - run: echo ready > marker.txt
+      - run: cat marker.txt
+      - run: exit 1
+      - run: echo ordinary
+      - if: always()
+        run: echo "Inspect the first error"
+  report:
+    runs-on: ubuntu-latest
+    steps:
+      - run: test ! -f marker.txt
       
