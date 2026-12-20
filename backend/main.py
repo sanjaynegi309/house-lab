@@ -3,6 +3,8 @@ from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from backend.predictor import predict_price
+from fastapi import Depends
+from backend.auth import require_user
 
 app = FastAPI()
 web = Path(__file__).resolve().parents[1] / "frontend"
@@ -19,7 +21,7 @@ def health():
 
 # predict
 @app.post("/predict")
-def predict(home: Home):
+def predict(home: Home, user_id: str = Depends(require_user)):
     return {"price": predict_price(home.area, home.bedrooms)}
 
 
