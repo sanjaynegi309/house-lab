@@ -10,5 +10,6 @@ jobs:
       - run: cat /etc/os-release
       - uses: actions/checkout@v6
       - run: ls -la
-      - run: echo ready > marker.txt
       - run: cat marker.txt
+      - run: echo ready > marker.txt
+      
