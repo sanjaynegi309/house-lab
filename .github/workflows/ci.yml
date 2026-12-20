@@ -13,11 +13,19 @@ jobs:
       - run: echo ready > marker.txt
       - run: cat marker.txt
       - run: echo ordinary
+      - uses: actions/upload-artifact@v4
+        with:
+          name: evidence
+          path: marker.txt
       - if: always()
         run: echo "Inspect the first error"
+      
   report:
     needs: inspect
     runs-on: ubuntu-latest
     steps:
       - run: test ! -f marker.txt
+      - uses: actions/download-artifact@v5
+        with:
+          name: evidence
       - run: cat marker.txt
