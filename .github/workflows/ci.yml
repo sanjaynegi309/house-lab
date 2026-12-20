@@ -17,6 +17,7 @@ jobs:
       - if: always()
         run: echo "Inspect the first error"
   report:
+    needs: inspect
     runs-on: ubuntu-latest
     steps:
       - run: test ! -f marker.txt
