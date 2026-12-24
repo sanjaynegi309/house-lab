@@ -8,3 +8,6 @@ __pycache__/
 *.tfplan
 *.tfvars
 .DS_Store
+
+crash.log
+crash.*.log

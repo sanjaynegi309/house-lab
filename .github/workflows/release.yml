@@ -1,0 +1,51 @@
+name: Release house
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: Full published main commit SHA
+        required: true
+        type: string
+  workflow_call:
+    inputs:
+      sha:
+        required: true
+        type: string
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main' && vars.DEPLOY_ROLE != '' && vars.ECR_URI != '' && vars.ECS_CLUSTER != '' && vars.ECS_SERVICE != '' && vars.TASK_FAMILY != ''
+    runs-on: ubuntu-latest
+    concurrency: house-sandbox
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: aws-actions/configure-aws-credentials@v5
+        with:
+          role-to-assume: ${{ vars.DEPLOY_ROLE }}
+          aws-region: ap-south-1
+      - name: Resolve published image digest and task definition
+        id: lookup
+        env:
+          SHA: ${{ inputs.sha }}
+          REPO: ${{ vars.ECR_URI }}
+          FAMILY: ${{ vars.TASK_FAMILY }}
+        run: |
+          set -euo pipefail
+          [[ "$SHA" =~ ^[0-9a-f]{40}$ ]]
+          DIGEST=$(aws ecr describe-images --repository-name "${REPO#*/}" --image-ids imageTag="$SHA" --query 'imageDetails[0].imageDigest' --output text)
+          [[ "$DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]
+          echo "image=$REPO@$DIGEST" >> "$GITHUB_OUTPUT"
+          aws ecs describe-task-definition --task-definition "$FAMILY" --query taskDefinition --output json > task.json
+      - uses: aws-actions/amazon-ecs-render-task-definition@v1
+        id: render
+        with:
+          task-definition: task.json
+          container-name: house
+          image: ${{ steps.lookup.outputs.image }}
+      - uses: aws-actions/amazon-ecs-deploy-task-definition@v2
+        with:
+          task-definition: ${{ steps.render.outputs.task-definition }}
+          cluster: ${{ vars.ECS_CLUSTER }}
+          service: ${{ vars.ECS_SERVICE }}
+          wait-for-service-stability: true

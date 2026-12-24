@@ -21,13 +21,40 @@ jobs:
   image:
     needs: validate
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
     steps:
       - uses: actions/checkout@v6
       - run: docker build -t house:ci .
       - run: docker run -d --name smoke -p 127.0.0.1:8000:8000 house:ci
       - run: curl -fsS --retry 10 --retry-connrefused --retry-delay 1 http://127.0.0.1:8000/health
       - run: curl -fsS http://127.0.0.1:8000/ | grep -q 'id="estimate"'
+      - name: Configure AWS credentials for ECR publishing
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.PUBLISH_ROLE != '' && vars.ECR_URI != ''
+        uses: aws-actions/configure-aws-credentials@v5
+        with:
+          role-to-assume: ${{ vars.PUBLISH_ROLE }}
+          aws-region: ap-south-1
+      - name: Publish tested image to ECR
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.PUBLISH_ROLE != '' && vars.ECR_URI != ''
+        env:
+          REPO: ${{ vars.ECR_URI }}
+        run: |
+          set -euo pipefail
+          aws ecr get-login-password | docker login --username AWS --password-stdin "${REPO%%/*}"
+          docker tag house:ci "$REPO:$GITHUB_SHA"
+          docker push "$REPO:$GITHUB_SHA"
       - if: failure()
         run: docker logs smoke
       - if: always()
         run: docker rm -f smoke || true
+  rollout:
+    needs: image
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DEPLOY_ROLE != '' && vars.ECR_URI != '' && vars.ECS_CLUSTER != '' && vars.ECS_SERVICE != '' && vars.TASK_FAMILY != ''
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/release.yml
+    with:
+      sha: ${{ github.sha }}
